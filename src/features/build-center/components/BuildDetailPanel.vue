@@ -139,18 +139,16 @@
       <div id="build-detail-sections" v-show="detailOpen" class="flex flex-col gap-5 px-4 py-4 sm:px-5">
         <div class="grid gap-3 lg:grid-cols-2">
           <div class="surface-inset rounded-xl p-3">
-            <div class="mb-2 flex items-center justify-between">
+            <div class="mb-2 grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] items-baseline gap-2 px-1">
               <h4 class="text-sm font-medium">召唤师技能</h4>
-              <div class="flex gap-3 text-sm text-muted-foreground">
-                <span class="w-10 text-right">胜率</span>
-                <span class="w-10 text-right">选取</span>
-              </div>
+              <span class="text-right text-xs text-muted-foreground">胜率</span>
+              <span class="text-right text-xs text-muted-foreground">选取率</span>
             </div>
-            <div class="space-y-0.5">
+            <div v-if="build.summonerSpells?.length" class="space-y-0.5">
               <div
                 v-for="(spell, i) in (build.summonerSpells || []).slice(0, 3)"
                 :key="i"
-                class="grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem] items-center gap-2 rounded-md px-1 py-1.5 hover:bg-muted/30"
+                class="grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] items-center gap-2 rounded-md px-1 py-1.5 hover:bg-muted/30"
               >
                 <div class="flex min-w-0 items-center gap-1.5">
                   <img
@@ -171,35 +169,10 @@
                 <span class="text-right text-sm tabular-nums text-muted-foreground">{{ pct(spell.pickRate) }}</span>
               </div>
             </div>
+            <p v-else class="text-sm text-muted-foreground">暂无召唤师技能数据</p>
           </div>
 
-          <div class="surface-inset rounded-xl p-3">
-            <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h4 class="text-sm font-medium">技能加点</h4>
-              <p class="text-xs tabular-nums text-muted-foreground">
-                <span class="font-medium text-foreground">
-                  {{ skills.masteries?.length ? skills.masteries.join(' → ') : '—' }}
-                </span>
-                <span class="mx-1.5 text-border">·</span>
-                <span class="font-medium text-sky-600 dark:text-sky-400">{{
-                  pct(safeRate(skills.win, skills.play))
-                }}</span>
-                <span class="mx-1 text-border">·</span>
-                {{ pct(skills.pickRate) }} 选取
-              </p>
-            </div>
-            <div class="flex flex-wrap gap-px">
-              <span
-                v-for="(skill, li) in skills.order.slice(0, 18)"
-                :key="li"
-                class="inline-flex size-5 items-center justify-center text-xs font-bold tabular-nums first:rounded-l-md last:rounded-r-md"
-                :class="skillTone(skill)"
-                :title="`Lv.${li + 1}`"
-              >
-                {{ skill }}
-              </span>
-            </div>
-          </div>
+          <BuildSkillOrder :skills="build.championSkills" />
         </div>
 
         <BuildEquipmentSection :key="`${summary.championId}:${summary.position}:${mode}`" :items="build.items" />
@@ -215,6 +188,7 @@ import FloatIconButton from '@/components/common/FloatIconButton.vue'
 import { getChampionIconUrl, getChampionName, getPerkIconUrlByCommunityDragon, getSpellMeta } from '@/lib'
 import BuildEquipmentSection from './BuildEquipmentSection.vue'
 import BuildMatchupSection from './BuildMatchupSection.vue'
+import BuildSkillOrder from './BuildSkillOrder.vue'
 import WorkbenchSection from './WorkbenchSection.vue'
 import StatKpiStrip from './StatKpiStrip.vue'
 import RateColumns from './RateColumns.vue'
@@ -239,7 +213,6 @@ const { data: communityDragonPerks } = useCommunityDragonPerksQuery()
 
 const detailOpen = ref(true)
 const summary = computed(() => props.build.summary)
-const skills = computed(() => props.build.championSkills)
 
 watch(
   () => summary.value.championId,
@@ -295,15 +268,6 @@ const runeIcon = (id: number) =>
   communityDragonPerks.value ? getPerkIconUrlByCommunityDragon(id, communityDragonPerks.value) : ''
 
 const runeName = (id: number) => perkById.value.get(id)?.name || `符文${id}`
-
-const skillTone = (skill: string) => {
-  const s = skill.toUpperCase()
-  if (s === 'Q') return 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
-  if (s === 'W') return 'bg-violet-500/20 text-violet-700 dark:text-violet-300'
-  if (s === 'E') return 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
-  if (s === 'R') return 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-  return 'bg-muted text-muted-foreground'
-}
 
 const fadeImg = (e: Event) => {
   ;(e.target as HTMLImageElement).style.opacity = '0.35'
