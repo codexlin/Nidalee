@@ -158,15 +158,35 @@ fn parse_counters(content: &Value) -> Result<OpggCounters, String> {
     let mut strong_against = Vec::new();
     let mut weak_against = Vec::new();
     for counter in counters_data.iter() {
-        let champion_id = counter.get("champion_id").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let play = counter.get("play").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let win = counter.get("win").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-        let win_rate = if play > 0 { win as f64 / play as f64 } else { 0.0 };
-        // 这里简单分配，实际可根据业务调整
-        if win_rate > 0.5 {
-            strong_against.push(OpggCounter { champion_id, win_rate });
+        let Some(champion_id) = counter
+            .get("champion_id")
+            .and_then(Value::as_i64)
+            .and_then(|id| i32::try_from(id).ok())
+        else {
+            continue;
+        };
+        let Some(play) = counter
+            .get("play")
+            .and_then(Value::as_i64)
+            .and_then(|count| i32::try_from(count).ok())
+        else {
+            continue;
+        };
+        let Some(win) = counter.get("win").and_then(Value::as_i64) else {
+            continue;
+        };
+        if champion_id <= 0 || play <= 0 || !(0..=i64::from(play)).contains(&win) {
+            continue;
+        }
+        let matchup = OpggCounter {
+            champion_id,
+            win_rate: win as f64 / f64::from(play),
+            play,
+        };
+        if matchup.win_rate > 0.5 {
+            strong_against.push(matchup);
         } else {
-            weak_against.push(OpggCounter { champion_id, win_rate });
+            weak_against.push(matchup);
         }
     }
     Ok(OpggCounters {
@@ -271,4 +291,34 @@ fn parse_champion_skills(content: &Value) -> Result<OpggSkills, String> {
         win,
         pick_rate,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_counters;
+    use serde_json::json;
+
+    #[test]
+    fn counters_keep_game_counts_and_exclude_unobserved_matchups() {
+        let content = json!({
+            "counters": [
+                { "champion_id": 1, "play": 100, "win": 52 },
+                { "champion_id": 2, "play": 20, "win": 10 },
+                { "champion_id": 3, "play": 0, "win": 0 },
+                { "champion_id": 4, "play": 12 },
+                { "champion_id": 5, "play": 10, "win": 11 }
+            ]
+        });
+        let counters = parse_counters(&content).unwrap();
+        let simplify = |entries: Vec<super::OpggCounter>| {
+            entries
+                .into_iter()
+                .map(|entry| (entry.champion_id, entry.play))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            (simplify(counters.strong_against), simplify(counters.weak_against)),
+            (vec![(1, 100)], vec![(2, 20)])
+        );
+    }
 }

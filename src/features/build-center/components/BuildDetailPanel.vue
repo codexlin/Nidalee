@@ -136,7 +136,7 @@
         </span>
       </button>
 
-      <div id="build-detail-sections" v-show="detailOpen" class="space-y-3 px-4 py-3 sm:px-5">
+      <div id="build-detail-sections" v-show="detailOpen" class="flex flex-col gap-5 px-4 py-4 sm:px-5">
         <div class="grid gap-3 lg:grid-cols-2">
           <div class="surface-inset rounded-xl p-3">
             <div class="mb-2 flex items-center justify-between">
@@ -202,73 +202,8 @@
           </div>
         </div>
 
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-sm font-medium">装备路线</h4>
-            <div class="flex gap-3 text-sm text-muted-foreground">
-              <span class="w-12 text-right">胜率</span>
-              <span class="w-12 text-right">选取</span>
-            </div>
-          </div>
-          <div class="grid gap-2 md:grid-cols-2">
-            <div v-for="section in earlyItemSections" :key="section.key" class="space-y-1">
-              <p class="px-0.5 text-xs font-medium text-muted-foreground">{{ section.title }}</p>
-              <ItemRows :rows="section.rows" />
-            </div>
-          </div>
-          <div v-for="section in lateItemSections" :key="section.key" class="space-y-1">
-            <p class="px-0.5 text-xs font-medium text-muted-foreground">{{ section.title }}</p>
-            <ItemRows :rows="section.rows" />
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <h4 class="text-sm font-medium">克制关系</h4>
-          <div class="grid gap-2 md:grid-cols-2">
-            <div class="surface-inset rounded-xl p-2.5">
-              <p class="mb-1.5 px-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">优势对局</p>
-              <div
-                v-for="c in strongCounters"
-                :key="`s-${c.championId}`"
-                class="grid grid-cols-[minmax(0,1fr)_3.25rem] items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/30"
-              >
-                <div class="flex min-w-0 items-center gap-1.5">
-                  <img
-                    :src="getChampionIconUrl(c.championId)"
-                    alt=""
-                    class="size-6 shrink-0 rounded-md ring-1 ring-border/50"
-                  />
-                  <span class="truncate text-sm font-medium">{{ getChampionName(c.championId) }}</span>
-                </div>
-                <span class="text-right text-sm font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {{ pct(c.winRate) }}
-                </span>
-              </div>
-              <p v-if="!strongCounters.length" class="px-1 py-2 text-xs text-muted-foreground">暂无</p>
-            </div>
-            <div class="surface-inset rounded-xl p-2.5">
-              <p class="mb-1.5 px-1 text-xs font-medium text-rose-600 dark:text-rose-400">劣势对局</p>
-              <div
-                v-for="c in weakCounters"
-                :key="`w-${c.championId}`"
-                class="grid grid-cols-[minmax(0,1fr)_3.25rem] items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/30"
-              >
-                <div class="flex min-w-0 items-center gap-1.5">
-                  <img
-                    :src="getChampionIconUrl(c.championId)"
-                    alt=""
-                    class="size-6 shrink-0 rounded-md ring-1 ring-border/50"
-                  />
-                  <span class="truncate text-sm font-medium">{{ getChampionName(c.championId) }}</span>
-                </div>
-                <span class="text-right text-sm font-medium tabular-nums text-rose-600 dark:text-rose-400">
-                  {{ pct(c.winRate) }}
-                </span>
-              </div>
-              <p v-if="!weakCounters.length" class="px-1 py-2 text-xs text-muted-foreground">暂无</p>
-            </div>
-          </div>
-        </div>
+        <BuildEquipmentSection :key="`${summary.championId}:${summary.position}:${mode}`" :items="build.items" />
+        <BuildMatchupSection :counters="build.counters" />
       </div>
     </div>
   </Card>
@@ -278,7 +213,8 @@
 import { ArrowLeft, BookmarkPlus, ChevronDown, Wand2 } from 'lucide-vue-next'
 import FloatIconButton from '@/components/common/FloatIconButton.vue'
 import { getChampionIconUrl, getChampionName, getPerkIconUrlByCommunityDragon, getSpellMeta } from '@/lib'
-import ItemRows from './ItemRows.vue'
+import BuildEquipmentSection from './BuildEquipmentSection.vue'
+import BuildMatchupSection from './BuildMatchupSection.vue'
 import WorkbenchSection from './WorkbenchSection.vue'
 import StatKpiStrip from './StatKpiStrip.vue'
 import RateColumns from './RateColumns.vue'
@@ -368,32 +304,6 @@ const skillTone = (skill: string) => {
   if (s === 'R') return 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
   return 'bg-muted text-muted-foreground'
 }
-
-const coreIds = computed(() => new Set((props.build.items?.coreItems || []).map((i) => i.id)))
-
-const earlyItemSections = computed(() =>
-  [
-    { key: 'start', title: '出门装备', rows: (props.build.items?.startItems || []).slice(0, 3) },
-    { key: 'boots', title: '鞋子', rows: (props.build.items?.boots || []).slice(0, 3) }
-  ].filter((s) => s.rows.length)
-)
-
-const lateItemSections = computed(() =>
-  [
-    { key: 'core', title: '核心装备', rows: (props.build.items?.coreItems || []).slice(0, 4) },
-    {
-      key: 'last',
-      title: '后续装备',
-      rows: (props.build.items?.lastItems || [])
-        .filter((i) => !coreIds.value.has(i.id))
-        .sort((a, b) => b.pickRate - a.pickRate)
-        .slice(0, 6)
-    }
-  ].filter((s) => s.rows.length)
-)
-
-const strongCounters = computed(() => (props.build.counters?.strongAgainst || []).slice(0, 6))
-const weakCounters = computed(() => (props.build.counters?.weakAgainst || []).slice(0, 6))
 
 const fadeImg = (e: Event) => {
   ;(e.target as HTMLImageElement).style.opacity = '0.35'
