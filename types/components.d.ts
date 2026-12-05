@@ -31,6 +31,8 @@ declare module 'vue' {
     BorderBeam: typeof import('./../src/components/ui/border-beam/BorderBeam.vue')['default']
     BuildCenter: typeof import('./../src/features/build-center/BuildCenter.vue')['default']
     BuildDetailPanel: typeof import('./../src/features/build-center/components/BuildDetailPanel.vue')['default']
+    BuildEquipmentSection: typeof import('./../src/features/build-center/components/BuildEquipmentSection.vue')['default']
+    BuildMatchupSection: typeof import('./../src/features/build-center/components/BuildMatchupSection.vue')['default']
     BuildPresetCard: typeof import('./../src/features/build-center/components/presets/BuildPresetCard.vue')['default']
     BuildPresetEditor: typeof import('./../src/features/build-center/components/presets/BuildPresetEditor.vue')['default']
     Button: typeof import('./../src/components/ui/button/Button.vue')['default']

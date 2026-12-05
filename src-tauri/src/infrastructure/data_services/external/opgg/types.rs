@@ -127,6 +127,8 @@ pub struct OpggCounters {
 pub struct OpggCounter {
     pub champion_id: i32,
     pub win_rate: f64,
+    #[serde(default)]
+    pub play: i32,
 }
 
 /// 符文配置
