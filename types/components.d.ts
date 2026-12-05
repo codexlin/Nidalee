@@ -35,6 +35,7 @@ declare module 'vue' {
     BuildMatchupSection: typeof import('./../src/features/build-center/components/BuildMatchupSection.vue')['default']
     BuildPresetCard: typeof import('./../src/features/build-center/components/presets/BuildPresetCard.vue')['default']
     BuildPresetEditor: typeof import('./../src/features/build-center/components/presets/BuildPresetEditor.vue')['default']
+    BuildSkillOrder: typeof import('./../src/features/build-center/components/BuildSkillOrder.vue')['default']
     Button: typeof import('./../src/components/ui/button/Button.vue')['default']
     Card: typeof import('./../src/components/ui/card/Card.vue')['default']
     CardAction: typeof import('./../src/components/ui/card/CardAction.vue')['default']

@@ -37,12 +37,19 @@ const earlyGroups = computed(() =>
 <template>
   <section class="@container flex min-w-0 flex-col gap-3">
     <h4 class="text-base font-medium">装备路线</h4>
-    <template v-if="core.length || followUp.length || earlyGroups.length">
-      <div
-        v-if="core.length || followUp.length"
-        class="grid items-start gap-3"
-        :class="core.length > 0 && followUp.length > 0 && '@min-[54rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'"
-      >
+    <div
+      v-if="core.length || followUp.length || earlyGroups.length"
+      class="grid items-start gap-3"
+      :class="
+        earlyGroups.length > 0 &&
+        (core.length > 0 || followUp.length > 0) &&
+        '@min-[54rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
+      "
+    >
+      <div v-if="earlyGroups.length" class="grid min-w-0 gap-3">
+        <ItemRows v-for="group in earlyGroups" :key="group.title" :title="group.title" :rows="group.rows" />
+      </div>
+      <div v-if="core.length || followUp.length" class="grid min-w-0 gap-3">
         <ItemRows v-if="core.length" title="核心装备" :rows="core" :highlight-first="highlightFirst" />
         <div v-if="followUp.length" class="flex min-w-0 flex-col items-start gap-1">
           <ItemRows :id="followUpId" class="w-full" title="后续装备" :rows="visibleFollowUp" />
@@ -59,14 +66,7 @@ const earlyGroups = computed(() =>
           </Button>
         </div>
       </div>
-      <div
-        v-if="earlyGroups.length"
-        class="grid items-start gap-3"
-        :class="earlyGroups.length > 1 && '@min-[42rem]:grid-cols-2'"
-      >
-        <ItemRows v-for="group in earlyGroups" :key="group.title" :title="group.title" :rows="group.rows" />
-      </div>
-    </template>
+    </div>
     <p v-else class="text-sm text-muted-foreground">当前筛选暂无出装数据</p>
   </section>
 </template>

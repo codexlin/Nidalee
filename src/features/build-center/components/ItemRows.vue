@@ -91,7 +91,6 @@ function onImageError(event: Event) {
                 >
                   {{ labelOf(item.ids) }}
                 </span>
-                <span v-if="highlightFirst && index === 0" class="block text-xs font-medium text-primary">最常选</span>
               </div>
             </div>
           </th>
@@ -101,7 +100,10 @@ function onImageError(event: Event) {
           >
             {{ title && item.play <= 0 ? '—' : pct(item.play > 0 ? item.win / item.play : 0) }}
           </TableCell>
-          <TableCell class="px-1.5 py-2 text-right text-sm text-muted-foreground">
+          <TableCell
+            class="px-1.5 py-2 text-right text-sm"
+            :class="highlightFirst && index === 0 ? 'font-bold text-primary' : 'text-muted-foreground'"
+          >
             {{ title && item.play <= 0 ? '—' : pct(item.pickRate) }}
           </TableCell>
           <TableCell v-if="title" class="py-2 pl-1.5 pr-3 text-right text-muted-foreground">
