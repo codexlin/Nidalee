@@ -49,10 +49,11 @@ pub async fn apply_rune_selection(
     app: tauri::AppHandle,
     page_label: String,
     selection: RuneSelectionInput,
-) -> Result<String, String> {
+    replacement_revision: Option<String>,
+) -> Result<String, service::RuneApplyError> {
     let page_label = page_label.trim();
     if page_label.is_empty() {
-        return Err("符文页名称不能为空".to_string());
+        return Err("符文页名称不能为空".to_string().into());
     }
     selection.validate()?;
 
@@ -63,6 +64,7 @@ pub async fn apply_rune_selection(
         selection.primary_style_id,
         selection.sub_style_id,
         selection.selected_perk_ids,
+        replacement_revision.as_deref(),
     )
     .await
 }
