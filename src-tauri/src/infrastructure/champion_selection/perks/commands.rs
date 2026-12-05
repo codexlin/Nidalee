@@ -45,11 +45,12 @@ impl RuneSelectionInput {
 }
 
 #[tauri::command]
-pub async fn apply_rune_selection(selection: RuneSelectionInput) -> Result<String, String> {
+pub async fn apply_rune_selection(selection: RuneSelectionInput, page_label: Option<String>) -> Result<String, String> {
     selection.validate()?;
 
     service::apply_rune_build(
         http_client::get_lcu_client(),
+        page_label.as_deref(),
         selection.primary_style_id,
         selection.sub_style_id,
         selection.selected_perk_ids,
