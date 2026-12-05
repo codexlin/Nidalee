@@ -95,6 +95,8 @@ declare module 'vue' {
     MatchAnalysis: typeof import('./../src/features/match-analysis/MatchAnalysis.vue')['default']
     MatchmakingStatusCard: typeof import('./../src/features/match-analysis/components/MatchmakingStatusCard.vue')['default']
     MatchProcessReview: typeof import('./../src/features/dashboard/components/detail/MatchProcessReview.vue')['default']
+    MatchReviewComparison: typeof import('./../src/features/dashboard/components/detail/MatchReviewComparison.vue')['default']
+    MatchReviewTimeline: typeof import('./../src/features/dashboard/components/detail/MatchReviewTimeline.vue')['default']
     MatchSearch: typeof import('./../src/features/match-search/MatchSearch.vue')['default']
     MatchSummaryCard: typeof import('./../src/features/dashboard/components/detail/MatchSummaryCard.vue')['default']
     MorphingText: typeof import('./../src/components/ui/morphing-text/MorphingText.vue')['default']
