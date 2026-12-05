@@ -17,11 +17,12 @@
             :disabled="!isConnected || matchHistoryLoading"
             variant="outline"
             size="sm"
-            class="h-9"
+            class="h-9 w-26"
+            :aria-busy="matchHistoryLoading"
             @click="$emit('fetch-match-history')"
           >
-            <RefreshCw :class="['h-4 w-4 mr-2', { 'animate-spin': matchHistoryLoading }]" />
-            {{ matchHistoryLoading ? '加载中...' : '刷新' }}
+            <RefreshCw class="size-4" :class="{ 'motion-safe:animate-spin': matchHistoryLoading }" aria-hidden="true" />
+            {{ matchHistoryLoading ? '加载中…' : '刷新' }}
           </Button>
 
           <FloatIconButton
@@ -38,58 +39,25 @@
 
       <PerformanceScopeTabs :model-value="scope" @update:model-value="emit('scope-change', $event)" />
 
-      <!-- 加载状态 -->
-      <div v-if="matchHistoryLoading" class="flex items-center justify-center py-16">
-        <div class="text-center">
-          <Loader2 class="h-12 w-12 animate-spin text-blue-500 mx-auto mb-4" />
-          <p class="text-lg font-medium text-muted-foreground">正在分析对局数据...</p>
-          <p class="text-sm text-muted-foreground">请稍候，这可能需要几秒钟</p>
-        </div>
-      </div>
-
-      <!-- 未连接状态 -->
-      <div v-else-if="!isConnected" class="flex items-center justify-center py-16">
-        <div class="text-center">
-          <Wifi class="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <p class="text-lg font-medium text-muted-foreground">需要连接到League客户端</p>
-          <p class="text-sm text-muted-foreground">连接后即可查看详细的游戏统计</p>
-        </div>
-      </div>
-
-      <div v-else-if="error" class="flex items-center justify-center py-16">
-        <div class="max-w-md text-center">
-          <CircleAlert class="mx-auto mb-4 h-12 w-12 text-destructive/80" />
-          <p class="text-lg font-medium text-foreground">分析暂时不可用</p>
-          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{{ error }}</p>
-          <Button class="mt-5" size="sm" variant="outline" @click="$emit('fetch-match-history')">重试</Button>
-        </div>
-      </div>
-
-      <!-- 无数据状态 -->
-      <div v-else-if="!matchStatistics" class="flex items-center justify-center py-16">
-        <div class="text-center">
-          <BarChart class="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <p class="text-lg font-medium text-muted-foreground">暂无统计数据</p>
-          <p class="text-sm text-muted-foreground">点击"刷新数据"获取最新的游戏统计</p>
-        </div>
-      </div>
-
-      <!-- 当前筛选下无对局：产品空态，不渲染全 0 指标 -->
-      <div v-else-if="isFilterEmpty" class="rounded-xl border border-dashed bg-muted/20 px-6 py-12 text-center">
-        <Gamepad2 class="h-10 w-10 mx-auto mb-3 text-muted-foreground/70" />
-        <p class="text-base font-medium text-foreground">{{ emptyTitle }}</p>
-        <p v-if="emptyDetail" class="mt-1.5 text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-          {{ emptyDetail }}
-        </p>
-        <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            :disabled="!isConnected || matchHistoryLoading"
-            @click="$emit('fetch-match-history')"
-          >
-            刷新
-          </Button>
+      <div v-if="status" class="grid min-h-60 place-items-center px-2 py-8">
+        <div class="grid w-full max-w-md justify-items-center gap-3 text-center">
+          <component :is="status.icon" class="size-10" :class="status.iconClass" aria-hidden="true" />
+          <div role="status" class="space-y-1">
+            <p class="text-base font-medium text-foreground sm:text-lg">{{ status.title }}</p>
+            <p class="min-h-10 text-sm text-muted-foreground">{{ status.detail }}</p>
+          </div>
+          <!-- Keep the same action row when the status has no button. -->
+          <div class="min-h-8">
+            <Button
+              v-if="status.action"
+              type="button"
+              size="sm"
+              variant="outline"
+              @click="$emit('fetch-match-history')"
+            >
+              {{ status.action }}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -259,6 +227,52 @@ const {
 } = useGameStatsBuckets(props)
 
 const showAiBadge = computed(() => hasGames.value && !!props.aiReady)
+
+const status = computed(() => {
+  if (props.matchHistoryLoading) {
+    return {
+      icon: Loader2,
+      iconClass: 'text-primary motion-safe:animate-spin',
+      title: '正在分析对局数据…',
+      detail: '请稍候，分析可能需要几秒钟。'
+    }
+  }
+  if (!props.isConnected) {
+    return {
+      icon: Wifi,
+      iconClass: 'text-muted-foreground',
+      title: '等待游戏客户端连接',
+      detail: '启动并登录英雄联盟客户端后即可查看战绩。'
+    }
+  }
+  if (props.error) {
+    return {
+      icon: CircleAlert,
+      iconClass: 'text-destructive',
+      title: '分析暂时不可用',
+      detail: '请确认游戏客户端已登录。',
+      action: '重试'
+    }
+  }
+  if (!props.matchStatistics) {
+    return {
+      icon: BarChart,
+      iconClass: 'text-muted-foreground',
+      title: '暂无统计数据',
+      detail: '点击刷新获取近期战绩。'
+    }
+  }
+  if (isFilterEmpty.value) {
+    return {
+      icon: Gamepad2,
+      iconClass: 'text-muted-foreground',
+      title: emptyTitle.value,
+      detail: emptyDetail.value,
+      action: '刷新'
+    }
+  }
+  return null
+})
 
 const emit = defineEmits<{
   (e: 'fetch-match-history'): void

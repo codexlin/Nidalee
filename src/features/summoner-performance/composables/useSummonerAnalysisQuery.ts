@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { warn } from '@tauri-apps/plugin-log'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import {
@@ -47,6 +48,10 @@ export async function fetchSummonerAnalysis(puuid: string, scope: PerformanceSco
   return invoke<MatchAnalysisResult>('analyze_matches', {
     puuid,
     request: buildSummonerAnalysisRequest(scope)
+  }).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error)
+    void warn(`Summoner analysis failed (${performanceScopeKey(scope)}): ${message}`).catch(() => {})
+    throw error
   })
 }
 
