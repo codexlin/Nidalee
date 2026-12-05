@@ -37,6 +37,7 @@ describe('runeSnapshotFromOpgg', () => {
     vi.mocked(invoke).mockResolvedValueOnce('ok').mockRejectedValueOnce('更新当前符文页失败')
     await expect(application.applyRecommendation(3, perk)).resolves.toBe('ok')
     expect(invoke).toHaveBeenCalledWith('apply_rune_selection', {
+      pageLabel: 'champion-3',
       selection: { primaryStyleId: 8200, subStyleId: 8400, selectedPerkIds: perks }
     })
     expect(application.lastAppliedLabel.value).toBe('champion-3')

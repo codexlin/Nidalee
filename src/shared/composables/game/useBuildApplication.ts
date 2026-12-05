@@ -57,13 +57,15 @@ export function useBuildApplication() {
     const validationError = validateRuneSelection(selection)
     if (validationError) throw new Error(validationError)
 
+    const label = pageLabel.trim()
     applying.value = true
     lastError.value = null
     try {
       const result = await invoke<string>('apply_rune_selection', {
+        pageLabel: label,
         selection: cloneRuneSelection(selection)
       })
-      lastAppliedLabel.value = pageLabel.trim()
+      lastAppliedLabel.value = label
       return result
     } catch (error) {
       lastError.value = error instanceof Error ? error.message : String(error)

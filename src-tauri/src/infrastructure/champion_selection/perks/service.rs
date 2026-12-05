@@ -22,6 +22,7 @@ pub async fn get_current_rune_page(client: &Client) -> Result<Option<RunePage>, 
 
 pub async fn apply_rune_build(
     client: &Client,
+    page_label: Option<&str>,
     primary_style_id: i32,
     sub_style_id: i32,
     selected_perk_ids: Vec<i32>,
@@ -30,7 +31,7 @@ pub async fn apply_rune_build(
     let current = get_current_rune_page(client)
         .await?
         .ok_or("LoL 客户端没有当前符文页，请先在游戏客户端选中一页")?;
-    let page = replace_runes(current, primary_style_id, sub_style_id, selected_perk_ids);
+    let page = update_rune_page(current, page_label, primary_style_id, sub_style_id, selected_perk_ids);
     let path = format!("/lol-perks/v1/pages/{}", page.id);
     let body = serde_json::to_value(&page).map_err(|error| format!("序列化符文页失败: {error}"))?;
     let response = lcu_request_response(client, Method::PUT, &path, Some(body)).await?;
@@ -39,12 +40,16 @@ pub async fn apply_rune_build(
     Ok(format!("符文页已应用: {}", page.name))
 }
 
-fn replace_runes(
+fn update_rune_page(
     mut page: RunePage,
+    page_label: Option<&str>,
     primary_style_id: i32,
     sub_style_id: i32,
     selected_perk_ids: Vec<i32>,
 ) -> RunePage {
+    if let Some(label) = page_label.map(str::trim).filter(|label| !label.is_empty()) {
+        page.name = format!("Nidalee : {label}");
+    }
     page.primary_style_id = primary_style_id;
     page.sub_style_id = sub_style_id;
     page.selected_perk_ids = selected_perk_ids;
@@ -71,24 +76,31 @@ async fn check_response(response: Response, action: &str) -> Result<Response, St
 
 #[cfg(test)]
 mod tests {
-    use super::replace_runes;
+    use super::update_rune_page;
     use crate::shared::types::RunePage;
     use serde_json::json;
 
     #[test]
-    fn replacing_runes_keeps_the_existing_page_identity_and_flags() {
+    fn updating_runes_and_name_keeps_the_existing_page_id_and_flags() {
         let original = json!({
             "id": 42, "name": "排位中路", "current": true, "isEditable": true,
             "isDeletable": true, "isValid": true, "primaryStyleId": 8000, "subStyleId": 8100,
             "selectedPerkIds": [8005, 9111, 9104, 8014, 8143, 8135, 5005, 5008, 5001]
         });
-        let current: RunePage = serde_json::from_value(original.clone()).unwrap();
         let new_runes = vec![8230, 8226, 8210, 8237, 8242, 8444, 5008, 5008, 5011];
-        let updated = replace_runes(current, 8200, 8400, new_runes.clone());
-        let mut expected = original;
-        expected["primaryStyleId"] = json!(8200);
-        expected["subStyleId"] = json!(8400);
-        expected["selectedPerkIds"] = json!(new_runes);
-        assert_eq!(serde_json::to_value(updated).unwrap(), expected);
+        for (label, expected_name) in [
+            (Some("  辛德拉上路  "), "Nidalee : 辛德拉上路"),
+            (None, "排位中路"),
+            (Some("  "), "排位中路"),
+        ] {
+            let current: RunePage = serde_json::from_value(original.clone()).unwrap();
+            let updated = update_rune_page(current, label, 8200, 8400, new_runes.clone());
+            let mut expected = original.clone();
+            expected["name"] = json!(expected_name);
+            expected["primaryStyleId"] = json!(8200);
+            expected["subStyleId"] = json!(8400);
+            expected["selectedPerkIds"] = json!(new_runes);
+            assert_eq!(serde_json::to_value(updated).unwrap(), expected);
+        }
     }
 }
