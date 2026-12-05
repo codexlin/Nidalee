@@ -47,57 +47,34 @@ export function runeSnapshotFromOpgg(perk: OpggPerk, context: RecommendationCont
   }
 }
 
-type ChooseRunePage = (limit: RunePageLimit) => Promise<string | null>
-
-function isRunePageLimit(error: unknown): error is RunePageLimit {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'kind' in error &&
-    error.kind === 'runePageLimit' &&
-    'message' in error &&
-    typeof error.message === 'string' &&
-    'pages' in error &&
-    Array.isArray(error.pages)
-  )
-}
-
-export function useBuildApplication(chooseRunePage?: ChooseRunePage) {
+export function useBuildApplication() {
   const presetStore = useBuildPresetStore()
   const applying = shallowRef(false)
   const lastError = shallowRef<string | null>(null)
   const lastAppliedLabel = shallowRef<string | null>(null)
 
-  async function applyRuneSelection(pageLabel: string, selection: RuneSelection): Promise<string | null> {
+  async function applyRuneSelection(pageLabel: string, selection: RuneSelection): Promise<string> {
     const validationError = validateRuneSelection(selection)
     if (validationError) throw new Error(validationError)
-    if (applying.value) throw new Error('正在应用符文')
+
     applying.value = true
     lastError.value = null
-    const input = { pageLabel: pageLabel.trim(), selection: cloneRuneSelection(selection) }
     try {
-      let result: string
-      try {
-        result = await invoke<string>('apply_rune_selection', input)
-      } catch (error) {
-        if (!isRunePageLimit(error) || !chooseRunePage || !error.pages.length) throw error
-        const replacementRevision = await chooseRunePage(error)
-        if (replacementRevision === null) return null
-        result = await invoke<string>('apply_rune_selection', { ...input, replacementRevision })
-      }
-      lastAppliedLabel.value = input.pageLabel
+      const result = await invoke<string>('apply_rune_selection', {
+        selection: cloneRuneSelection(selection)
+      })
+      lastAppliedLabel.value = pageLabel.trim()
       return result
     } catch (error) {
-      lastError.value = error instanceof Error || isRunePageLimit(error) ? error.message : String(error)
+      lastError.value = error instanceof Error ? error.message : String(error)
       throw error instanceof Error ? error : new Error(lastError.value)
     } finally {
       applying.value = false
     }
   }
 
-  async function applyPreset(preset: BuildPreset): Promise<string | null> {
+  async function applyPreset(preset: BuildPreset): Promise<string> {
     const result = await applyRuneSelection(preset.name, preset.components.runes)
-    if (result === null) return null
     try {
       await presetStore.recordUsage(preset.id)
     } catch (error) {
@@ -106,7 +83,7 @@ export function useBuildApplication(chooseRunePage?: ChooseRunePage) {
     return result
   }
 
-  async function applyRecommendation(championId: number, perk: OpggPerk): Promise<string | null> {
+  async function applyRecommendation(championId: number, perk: OpggPerk): Promise<string> {
     return applyRuneSelection(getChampionName(championId), runeSelectionFromOpgg(perk))
   }
 

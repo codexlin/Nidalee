@@ -45,26 +45,14 @@ impl RuneSelectionInput {
 }
 
 #[tauri::command]
-pub async fn apply_rune_selection(
-    app: tauri::AppHandle,
-    page_label: String,
-    selection: RuneSelectionInput,
-    replacement_revision: Option<String>,
-) -> Result<String, service::RuneApplyError> {
-    let page_label = page_label.trim();
-    if page_label.is_empty() {
-        return Err("符文页名称不能为空".to_string().into());
-    }
+pub async fn apply_rune_selection(selection: RuneSelectionInput) -> Result<String, String> {
     selection.validate()?;
 
     service::apply_rune_build(
-        &app,
         http_client::get_lcu_client(),
-        page_label,
         selection.primary_style_id,
         selection.sub_style_id,
         selection.selected_perk_ids,
-        replacement_revision.as_deref(),
     )
     .await
 }

@@ -105,7 +105,7 @@
       <p class="text-destructive">{{ activeError }}</p>
     </div>
 
-    <MyBuildPresets v-if="activeTab === 'saved'" :apply-preset="applyPreset" />
+    <MyBuildPresets v-if="activeTab === 'saved'" />
 
     <Card v-else-if="!showingDetail" class="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0">
       <div class="flex min-h-0 flex-1 overflow-hidden">
@@ -146,7 +146,6 @@
         </CardContent>
       </Card>
     </template>
-    <RunePageReplacementDialog v-if="pending" :limit="pending" @finish="finishChoice" />
   </div>
 </template>
 
@@ -155,7 +154,6 @@ import { AlertCircle, RefreshCw, Wand2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useOpggData, type OpggConfig } from './composables/useOpggData'
 import { useHextechData } from './composables/useHextechData'
-import { useRunePageReplacement } from './composables/useRunePageReplacement'
 import { runeSnapshotFromOpgg, useBuildApplication } from '@/shared/composables/game/useBuildApplication'
 import { useBuildPresetStore } from '@/shared/stores/features/buildPresetStore'
 import { BUILD_PROVIDERS, providerSupports, type BuildProviderId } from './types/buildProvider'
@@ -167,7 +165,6 @@ import BuildDetailPanel from './components/BuildDetailPanel.vue'
 import HextechDetailPanel from './components/HextechDetailPanel.vue'
 import ChampionGrid from './components/ChampionGrid.vue'
 import MyBuildPresets from './components/presets/MyBuildPresets.vue'
-import RunePageReplacementDialog from './components/RunePageReplacementDialog.vue'
 
 const providerId = ref<BuildProviderId>('opgg')
 const showingDetail = ref(false)
@@ -197,8 +194,7 @@ const hextechData = useHextechData({
   detailEnabled: computed(() => activeTab.value === 'recommended' && isHextech.value && showingDetail.value)
 })
 const presetStore = useBuildPresetStore()
-const { pending, chooseRunePage, finishChoice } = useRunePageReplacement()
-const { applying, applyRecommendation, applyPreset } = useBuildApplication(chooseRunePage)
+const { applying, applyRecommendation } = useBuildApplication()
 
 const setActiveTab = (tab: BuildCenterTab) => {
   showingDetail.value = false
@@ -301,7 +297,8 @@ const handleRefresh = () => {
 
 const handleApplyBestRunes = async () => {
   try {
-    if ((await applyProviderRunes(0)) !== null) toast.success('已套用最佳符文')
+    await applyProviderRunes(0)
+    toast.success('已套用最佳符文')
   } catch (error) {
     toast.error(error instanceof Error ? error.message : '应用符文失败')
   }
@@ -309,7 +306,8 @@ const handleApplyBestRunes = async () => {
 
 const handleApplySpecificRunes = async (runeIndex: number) => {
   try {
-    if ((await applyProviderRunes(runeIndex)) !== null) toast.success(`已套用方案 ${runeIndex + 1}`)
+    await applyProviderRunes(runeIndex)
+    toast.success(`已套用方案 ${runeIndex + 1}`)
   } catch (error) {
     toast.error(error instanceof Error ? error.message : '应用符文失败')
   }
@@ -319,7 +317,7 @@ const applyProviderRunes = async (runeIndex: number) => {
   const build = opggData.championBuild.value
   const perk = build?.perks?.[runeIndex]
   if (!build || !perk) throw new Error('推荐符文尚未准备完成')
-  return applyRecommendation(build.summary.championId, perk)
+  await applyRecommendation(build.summary.championId, perk)
 }
 
 const handleSaveSpecificRunes = async (runeIndex: number) => {

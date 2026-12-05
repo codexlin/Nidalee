@@ -119,7 +119,6 @@ declare module 'vue' {
     RightToolbars: typeof import('./../src/components/common/RightToolbars.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
-    RunePageReplacementDialog: typeof import('./../src/features/build-center/components/RunePageReplacementDialog.vue')['default']
     RuneSelectionPicker: typeof import('./../src/features/build-center/components/presets/RuneSelectionPicker.vue')['default']
     RuneSettingsTab: typeof import('./../src/features/settings/components/rune/RuneSettingsTab.vue')['default']
     ScrollArea: typeof import('./../src/components/ui/scroll-area/ScrollArea.vue')['default']

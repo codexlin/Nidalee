@@ -5,13 +5,14 @@ import { toast } from 'vue-sonner'
 import { getChampionIconUrl } from '@/lib'
 import { cn } from '@/lib/utils'
 import { BUILD_SCENARIOS, scenarioLabel, type BuildPreset, type BuildScenario } from '@/shared/models/buildPreset'
+import { useBuildApplication } from '@/shared/composables/game/useBuildApplication'
 import { useBuildPresetStore } from '@/shared/stores/features/buildPresetStore'
 import BuildPresetEditor from './BuildPresetEditor.vue'
 
 import { groupBuildPresets } from './groupBuildPresets'
 
 const presetStore = useBuildPresetStore()
-const props = defineProps<{ applyPreset: (preset: BuildPreset) => Promise<string | null> }>()
+const { applyPreset } = useBuildApplication()
 const importInput = useTemplateRef<HTMLInputElement>('importInput')
 
 const searchQuery = shallowRef('')
@@ -129,7 +130,8 @@ const handleApplyPreset = async (preset: BuildPreset) => {
   if (applyingPresetId.value) return
   applyingPresetId.value = preset.id
   try {
-    if ((await props.applyPreset(preset)) !== null) toast.success(`已应用「${preset.name}」`)
+    await applyPreset(preset)
+    toast.success(`已应用「${preset.name}」`)
   } catch (error) {
     toast.error(`应用失败：${error instanceof Error ? error.message : String(error)}`)
   } finally {
