@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Gamepad2, Users } from 'lucide-vue-next'
+import { toast } from 'vue-sonner'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
@@ -9,32 +10,20 @@ import MatchmakingStatusCard from './MatchmakingStatusCard.vue'
 
 const matchmakingStore = useMatchmakingStore()
 const matchAnalysisStore = useMatchAnalysisStore()
-const { state: matchmakingState } = storeToRefs(matchmakingStore)
+const autoFunctionStore = useAutoFunctionStore()
+const { state: matchmakingState, searchStartedAt } = storeToRefs(matchmakingStore)
 const { currentPhase } = storeToRefs(matchAnalysisStore)
-const { handleMatchmaking } = useMatchmaking()
+const { handleCancelMatch } = useMatchmaking()
 
-const matchmakingStartTime = shallowRef<number | null>(null)
 const now = shallowRef(Date.now())
 const isCancelling = shallowRef(false)
 
 watch(
-  () => matchmakingState.value?.searchState,
-  (searchState, previousState) => {
-    if (searchState === 'Searching' && previousState !== 'Searching') {
-      matchmakingStartTime.value = Date.now()
-      now.value = Date.now()
-    } else if (searchState !== 'Searching') {
-      matchmakingStartTime.value = null
-    }
-  },
-  { immediate: true }
-)
+  [searchStartedAt, currentPhase],
+  ([startedAt, phase], _, onCleanup) => {
+    if (startedAt === null || phase !== 'Matchmaking') return
 
-watch(
-  matchmakingStartTime,
-  (startedAt, _, onCleanup) => {
-    if (startedAt === null) return
-
+    now.value = Date.now()
     const timer = window.setInterval(() => {
       now.value = Date.now()
     }, 1000)
@@ -44,21 +33,22 @@ watch(
 )
 
 const elapsedSeconds = computed(() => {
-  if (matchmakingStartTime.value === null) return 0
-  return Math.floor((now.value - matchmakingStartTime.value) / 1000)
+  if (searchStartedAt.value === null) return null
+  return Math.max(0, Math.floor((now.value - searchStartedAt.value) / 1000))
 })
 
-const estimatedSeconds = computed(() => matchmakingState.value?.estimatedQueueTime ?? 0)
-
-const waitProgress = computed(() => {
-  if (estimatedSeconds.value <= 0) return 0
-  return Math.min((elapsedSeconds.value / estimatedSeconds.value) * 100, 100)
+const estimatedSeconds = computed(() => matchmakingState.value?.estimatedQueueTime ?? null)
+const lowPriority = computed(() => (matchmakingState.value?.lowPriorityData.penaltyTimeRemaining ?? 0) > 0)
+const queueError = computed(() => {
+  const errors = matchmakingState.value?.errors
+  if (!errors?.length) return ''
+  return errors.find((error) => error.message.trim())?.message.trim() || '请在游戏客户端查看排队提示。'
 })
 
 const status = computed(() => {
   switch (currentPhase.value) {
     case 'Lobby':
-      return { icon: Users, title: '房间中', description: '开始匹配后，这里会同步显示当前进度。' }
+      return { icon: Users, title: '房间中', description: '开始匹配后，这里会同步显示等待时间。' }
     case 'Reconnect':
       return { icon: Users, title: '等待重新连接', description: '请在游戏客户端中重新连接当前对局。' }
     case 'None':
@@ -71,10 +61,13 @@ const status = computed(() => {
 })
 
 async function cancelMatchmaking() {
-  if (isCancelling.value) return
+  if (isCancelling.value || currentPhase.value !== 'Matchmaking') return
   isCancelling.value = true
   try {
-    await handleMatchmaking()
+    await handleCancelMatch()
+  } catch (error) {
+    console.error('取消匹配失败:', error)
+    toast.error('取消匹配失败', { description: '请重试，或在游戏客户端取消。' })
   } finally {
     isCancelling.value = false
   }
@@ -87,7 +80,9 @@ async function cancelMatchmaking() {
       v-if="currentPhase === 'Matchmaking'"
       :estimated-seconds="estimatedSeconds"
       :elapsed-seconds="elapsedSeconds"
-      :progress="waitProgress"
+      :low-priority="lowPriority"
+      :queue-error="queueError"
+      :auto-accept="autoFunctionStore.autoFunctions.acceptMatch.enabled"
       :cancelling="isCancelling"
       @cancel="cancelMatchmaking"
     />

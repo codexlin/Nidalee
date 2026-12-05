@@ -11,21 +11,7 @@ export function useMatchmaking() {
 
   // 从 store 获取响应式状态
   const matchmakingState = computed(() => matchmakingStore.state)
-  const searchState = computed(() => matchmakingStore.searchState)
-
-  // 注意：不在这里处理自动跳转，统一由 useGamePhaseManager 处理游戏阶段变化
-  // 避免重复跳转（matchmaking-state-changed 和 gameflow-phase-change 都会触发）
-  const handleMatchmaking = async () => {
-    try {
-      if (searchState.value === 'Searching') {
-        await invoke('stop_matchmaking')
-      } else {
-        await invoke('start_matchmaking')
-      }
-    } catch (error) {
-      console.error('匹配操作失败:', error)
-    }
-  }
+  const handleCancelMatch = () => invoke('stop_matchmaking')
 
   const handleAcceptMatch = async () => {
     try {
@@ -47,7 +33,7 @@ export function useMatchmaking() {
   return {
     matchmakingState,
     matchInfo,
-    handleMatchmaking,
+    handleCancelMatch,
     handleAcceptMatch,
     handleDeclineMatch
   }
