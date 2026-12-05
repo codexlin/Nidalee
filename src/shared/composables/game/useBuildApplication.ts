@@ -61,7 +61,6 @@ export function useBuildApplication() {
     lastError.value = null
     try {
       const result = await invoke<string>('apply_rune_selection', {
-        pageLabel: pageLabel.trim(),
         selection: cloneRuneSelection(selection)
       })
       lastAppliedLabel.value = pageLabel.trim()

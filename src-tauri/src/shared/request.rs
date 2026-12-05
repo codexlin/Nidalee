@@ -55,6 +55,7 @@ fn redact_lcu_path(path: &str) -> Cow<'_, str> {
 async fn execute_with_auth_retry<T, Send, SendFuture, Refresh, RefreshFuture>(
     mut send: Send,
     mut refresh: Refresh,
+    keep_error_response: bool,
 ) -> Result<T, String>
 where
     Send: FnMut() -> SendFuture,
@@ -74,7 +75,7 @@ where
             return Err(format!("多次认证失败，服务器返回错误: {}", response.status));
         }
 
-        if !response.status.is_success() {
+        if !keep_error_response && !response.status.is_success() {
             return Err(format!("服务器返回错误: {}", response.status));
         }
 
@@ -152,6 +153,26 @@ pub async fn lcu_request_raw(
     path: &str,
     body: Option<Value>,
 ) -> Result<Response, String> {
+    request_with_auth_retry(client, method, path, body, false).await
+}
+
+/// Preserve the LCU error response for callers that interpret endpoint-specific errors.
+pub(crate) async fn lcu_request_response(
+    client: &Client,
+    method: Method,
+    path: &str,
+    body: Option<Value>,
+) -> Result<Response, String> {
+    request_with_auth_retry(client, method, path, body, true).await
+}
+
+async fn request_with_auth_retry(
+    client: &Client,
+    method: Method,
+    path: &str,
+    body: Option<Value>,
+    keep_error_response: bool,
+) -> Result<Response, String> {
     execute_with_auth_retry(
         || send_lcu_request(client, method.clone(), path, body.clone()),
         |failed_auth| async move {
@@ -159,6 +180,7 @@ pub async fn lcu_request_raw(
                 .await
                 .map_err(|error| format!("强制刷新认证失败，请检查LCU进程: {error}"))
         },
+        keep_error_response,
     )
     .await
 }

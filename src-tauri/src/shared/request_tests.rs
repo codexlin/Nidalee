@@ -77,6 +77,7 @@ async fn run_sequence(statuses: Vec<StatusCode>) -> (Result<&'static str, String
                 Ok(refreshed)
             }
         },
+        false,
     )
     .await;
 

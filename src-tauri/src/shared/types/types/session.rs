@@ -391,13 +391,3 @@ pub struct RunePage {
     pub sub_style_id: i32,
     pub selected_perk_ids: Vec<i32>,
 }
-
-/// 创建符文页面的请求结构
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CreateRunePageRequest {
-    pub name: String,
-    pub primary_style_id: i32,
-    pub sub_style_id: i32,
-    pub selected_perk_ids: Vec<i32>,
-}
